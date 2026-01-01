@@ -127,7 +127,7 @@ df.drop(columns=["lap", "car"], inplace=True)
 # group by race and by driver
 
 df.to_csv("../Downloads/lapraptor/all_laps_enhanced.csv", index=False)
-#print("Green Flag!")
+print("Green Flag!")
 
 
 # Speed distribution
