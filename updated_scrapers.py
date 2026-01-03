@@ -12,7 +12,6 @@ import numpy as np
 import re
 
 
-
 # Hits a particular URL and writes the CSV content to a local file within a local directory
 
 x = 0
@@ -129,28 +128,82 @@ df.drop(columns=["lap", "car"], inplace=True)
 df.reset_index(drop=True, inplace=True)
 
 # Speed distribution
-speed_distribution_all = df.groupby(by=["race_id", "lap_number"]).agg({"lap_speed": ["mean", "std", "min", "max"]})
-speed_distribution_team = df.groupby(by=["race_id", "lap_number", "team"]).agg({"lap_speed": ["mean", "std", "min", "max"]})
-speed_distribution_manufacturer = df.groupby(by=["race_id", "lap_number", "manufacturer"]).agg({"lap_speed": ["mean", "std", "min", "max"]})
+speed_distribution_all = df.groupby(by=["race_id", "lap_number"]).agg(
+    lap_speed_mean=("lap_speed", "mean"),
+    lap_speed_std=("lap_speed", "std"),
+    lap_speed_max=("lap_speed", "max"),
+    lap_speed_min=("lap_speed", "min"),
+    )
+speed_distribution_team = df.groupby(by=["race_id", "lap_number", "team"]).agg(
+    lap_speed_mean=("lap_speed", "mean"),
+    lap_speed_std=("lap_speed", "std"),
+    lap_speed_max=("lap_speed", "max"),
+    lap_speed_min=("lap_speed", "min"),
+    )
+speed_distribution_manufacturer = df.groupby(by=["race_id", "lap_number", "manufacturer"]).agg(
+    lap_speed_mean=("lap_speed", "mean"),
+    lap_speed_std=("lap_speed", "std"),
+    lap_speed_max=("lap_speed", "max"),
+    lap_speed_min=("lap_speed", "min"),
+    )
+speed_distribution_all.reset_index(inplace=True)
+speed_distribution_team.reset_index(inplace=True)
+speed_distribution_manufacturer.reset_index(inplace=True)
 
-speed_distribution_all.reset_index(level=0, drop=True,inplace=True)
-speed_distribution_team.reset_index(level=0, drop=True,inplace=True)
-speed_distribution_manufacturer.reset_index(level=0, drop=True,inplace=True)
 
-print(speed_distribution_all.head())
-#print(speed_distribution_team.head())
-#print(speed_distribution_manufacturer.head())
-print(df.head())
+df = df.merge(speed_distribution_all, how="left", on=["race_id", "lap_number"], suffixes=("", "_speed_distribution_all"))
+df.reset_index(drop=True, inplace=True)
+df = df.merge(speed_distribution_team, how="left", on=["race_id", "lap_number", "team"],  suffixes=("", "_speed_distribution_team"))
+df.reset_index(drop=True, inplace=True)
+df = df.merge(speed_distribution_manufacturer, how="left", on=["race_id", "lap_number", "manufacturer"], suffixes=("", "_speed_distribution_manufacturer"))
+df.reset_index(drop=True, inplace=True)
 
-df = df.merge(speed_distribution_all, how="left", on=["race_id", "lap_number"], suffixes=("", "speed_distribution_all"))
-df = df.merge(speed_distribution_team, how="left", on=["race_id", "lap_number", "team"],  suffixes=("", "speed_distribution_team"))
-df = df.merge(speed_distribution_manufacturer, how="left", on=["race_id", "lap_number", "manufacturer"], suffixes=("", "speed_distribution_manufacturer"))
-
-df.to_csv("../Downloads/lapraptor/all_laps_enhanced.csv", index=False)
-print("Green Flag!")
-
-
-# Speed distribution
-# Speed distribution within Team
-# Speed distribution within Manufacturer
 # Pit Times
+
+df_to_merge_for_pits_after = df[["race_id", "lap_number", "driver_name", "lap_time", "statuses"]].copy()
+df_to_merge_for_pits_before = df[["race_id", "lap_number", "driver_name", "lap_time", "statuses"]].copy()
+df_to_merge_for_pits_after["lap_number"] = df_to_merge_for_pits_after["lap_number"] + 1
+df_to_merge_for_pits_before["lap_number"] = df_to_merge_for_pits_before["lap_number"] -1
+
+df = df.merge(df_to_merge_for_pits_after, how="left", on=["race_id", "driver_name", "lap_number"], suffixes=("", "_after"))
+df = df.merge(df_to_merge_for_pits_before, how="left", on=["race_id", "driver_name", "lap_number"], suffixes=("", "_before"))
+
+df["pit_time_before"] = df["lap_time_before"] - df["lap_time"]
+df["pit_time_after"] = df["lap_time"] - df["lap_time_after"]
+
+df["pit_time"] = df["pit_time_before"] + df["pit_time_after"]
+
+pit_conditions = [
+                df["statuses"].str.contains("pit")
+            ]
+
+df.insert(len(df.columns), "pit_coefficent", np.select(pit_conditions, [1], default=0))
+df["pit_time"] = df["pit_time"] * df["pit_coefficent"]
+
+df["pit_time"].replace({0.0: np.nan, -0.0: np.nan}, inplace=True)
+
+df.drop(labels=["lap_time_after","statuses_after","lap_time_before","statuses_before","pit_time_before","pit_time_after"], axis=1, inplace=True)
+
+print("Green Flag!")
+print(df.head())
+df.to_csv("../Downloads/lapraptor/all_laps_enhanced.csv", index=False)
+
+# Positions gained on the lap?
+
+
+
+
+# Eventual SQL database design
+
+# Drivers
+# Tracks
+# Manufacturers
+# Teams
+# Races
+# Laps
+# Seasons
+# Cautions
+# Experiments to try and pull together (Probably Views)
+    # Stages
+    # Runs
+    # Pit Calls
