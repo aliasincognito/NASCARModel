@@ -126,6 +126,26 @@ df.drop(columns=["lap", "car"], inplace=True)
 
 # group by race and by driver
 
+df.reset_index(drop=True, inplace=True)
+
+# Speed distribution
+speed_distribution_all = df.groupby(by=["race_id", "lap_number"]).agg({"lap_speed": ["mean", "std", "min", "max"]})
+speed_distribution_team = df.groupby(by=["race_id", "lap_number", "team"]).agg({"lap_speed": ["mean", "std", "min", "max"]})
+speed_distribution_manufacturer = df.groupby(by=["race_id", "lap_number", "manufacturer"]).agg({"lap_speed": ["mean", "std", "min", "max"]})
+
+speed_distribution_all.reset_index(level=0, drop=True,inplace=True)
+speed_distribution_team.reset_index(level=0, drop=True,inplace=True)
+speed_distribution_manufacturer.reset_index(level=0, drop=True,inplace=True)
+
+print(speed_distribution_all.head())
+#print(speed_distribution_team.head())
+#print(speed_distribution_manufacturer.head())
+print(df.head())
+
+df = df.merge(speed_distribution_all, how="left", on=["race_id", "lap_number"], suffixes=("", "speed_distribution_all"))
+df = df.merge(speed_distribution_team, how="left", on=["race_id", "lap_number", "team"],  suffixes=("", "speed_distribution_team"))
+df = df.merge(speed_distribution_manufacturer, how="left", on=["race_id", "lap_number", "manufacturer"], suffixes=("", "speed_distribution_manufacturer"))
+
 df.to_csv("../Downloads/lapraptor/all_laps_enhanced.csv", index=False)
 print("Green Flag!")
 
