@@ -182,7 +182,7 @@ df["pit_time"] = df["pit_time"] * df["pit_coefficent"]
 
 df["pit_time"].replace({0.0: np.nan, -0.0: np.nan}, inplace=True)
 
-df.drop(labels=["lap_time_after","statuses_after","lap_time_before","statuses_before","pit_time_before","pit_time_after"], axis=1, inplace=True)
+df.drop(labels=["lap_time_after","statuses_after","lap_time_before","statuses_before","pit_time_before","pit_time_after", "_merge"], axis=1, inplace=True)
 
 print("Green Flag!")
 print(df.head())
@@ -190,6 +190,8 @@ df.to_csv("../Downloads/lapraptor/all_laps_enhanced.csv", index=False)
 
 # Positions gained on the lap?
 
+
+# Writing to the DB
 
 
 
